@@ -16,62 +16,96 @@ function interaction() {
             alert("Your browser does not support the API");
         } else {
             const recognition = new SpeechRecognition();
-        
+            const request = new SpeechRecognition();
+            
+            // TODO create another Speech recognition object
+            // One that tracks all the time, and one that tracks the request
+            // Get rid of the buttons
 
             // Config
             recognition.continuous = true;
             recognition.interimResults = true;
             recognition.lang = 'en-US';
 
-            const startButton = document.querySelector('#startButton');
-            const stopButton = document.querySelector('#stopButton');
+            request.continuous = true;
+            request.interimResults = true;
+            request.lang = 'en-US';
+
+            // const startButton = document.querySelector('#startButton');
+            // const stopButton = document.querySelector('#stopButton');
             const output = document.querySelector('#output');
 
-            startButton.addEventListener('click', () => {
-                recognition.start();
-                output.innerText = "Listening";
-            });
+            // startButton.addEventListener('click', () => {
+            recognition.start();
+                // output.innerText = "Listening";
+            // });
 
-            stopButton.addEventListener('click', () => {
-                recognition.stop();
-            });
+            // stopButton.addEventListener('click', () => {
+            //     recognition.stop();
+            // });
 
-            // Handle the transcription
-            let prompt = '';
+            let target = 'jarvis';
+            let wordDetected = false;
 
             recognition.onresult = (event) => {
-
-                let finalTranscript = '';
-
-                // Loop through
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const transcript = event.results[i][0].transcript;
-                    if (event.results[i].isFinal) {
-                        //prompt += transcript + ' ';
-                        finalTranscript += transcript + ' ';
+                    const words = transcript.toLowerCase().match(/\b[\w']+\b/g) || [];
+                    for (let word of words) {
+                        if (word == target && !wordDetected) {
+                            console.log('Word detected');
+                            recognition.stop();
+                            wordDetected = true;
+                        }
                     }
+                }
+            }
+
+            recognition.addEventListener("end", ()=> {
+                if (!wordDetected){
+                    recognition.start();
+                }
+            })
+            if (wordDetected) {
+                console.log('here');
+                request.start();
+                // Handle the transcription
+                let prompt = '';
+
+                request.onresult = (event) => {
+
+                    let finalTranscript = '';
+
+                    // Loop through
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            //prompt += transcript + ' ';
+                            finalTranscript += transcript + ' ';
+                        }
+                        
+                    }
+
+                    if (finalTranscript) {
+                        prompt = finalTranscript;
+                        output.innerText = finalTranscript;
+                    }
+                };
+                request.onerror = (event) => {
+                    console.error("Speech recognition error", event.error);
+                };
+                stopButton.addEventListener("click", async function() {
+                    const response = await fetch("/prompt", {
+                        method: "POST",
+                        body: prompt
+                    });
+
+                    const data = await response.text();
+                    customVoice(data);
                     
-                }
-
-                if (finalTranscript) {
-                    prompt = finalTranscript;
-                    output.innerText = finalTranscript;
-                }
-            };
-            recognition.onerror = (event) => {
-                console.error("Speech recognition error", event.error);
-            };
-            stopButton.addEventListener("click", async function() {
-                const response = await fetch("/prompt", {
-                    method: "POST",
-                    body: prompt
+                    document.querySelector('#chatbox').textContent = data;
                 });
-
-                const data = await response.text();
-                customVoice(data);
-                
-                document.querySelector('#chatbox').textContent = data;
-            });
+            }
         }
     } else {
         console.log("Welcome to chat mode");
