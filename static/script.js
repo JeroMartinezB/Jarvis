@@ -32,16 +32,15 @@ function interaction() {
             request.lang = 'en-US';
 
             // const startButton = document.querySelector('#startButton');
-            // const stopButton = document.querySelector('#stopButton');
+            const stopButton = document.querySelector('#stopButton');
             const output = document.querySelector('#output');
-
             // startButton.addEventListener('click', () => {
             recognition.start();
                 // output.innerText = "Listening";
             // });
 
             // stopButton.addEventListener('click', () => {
-            //     recognition.stop();
+            //     request.stop();
             // });
 
             let target = 'jarvis';
@@ -64,48 +63,49 @@ function interaction() {
             recognition.addEventListener("end", ()=> {
                 if (!wordDetected){
                     recognition.start();
+                } else {
+                    if (wordDetected) {
+                        console.log('request started');
+                        request.start();
+                        // Handle the transcription
+                        let prompt = '';
+
+                        request.onresult = (event) => {
+
+                            let finalTranscript = '';
+
+                            // Loop through
+                            for (let i = event.resultIndex; i < event.results.length; i++) {
+                                const transcript = event.results[i][0].transcript;
+                                if (event.results[i].isFinal) {
+                                    //prompt += transcript + ' ';
+                                    finalTranscript += transcript + ' ';
+                                }
+                                
+                            }
+
+                            if (finalTranscript) {
+                                prompt = finalTranscript;
+                                output.innerText = finalTranscript;
+                            }
+                        };
+                        request.onerror = (event) => {
+                            console.error("Speech recognition error", event.error);
+                        };
+                        stopButton.addEventListener("click", async function() {
+                            const response = await fetch("/prompt", {
+                                method: "POST",
+                                body: prompt
+                            });
+
+                            const data = await response.text();
+                            customVoice(data);
+                            
+                            document.querySelector('#chatbox').textContent = data;
+                        });
+                    }
                 }
             })
-            if (wordDetected) {
-                console.log('here');
-                request.start();
-                // Handle the transcription
-                let prompt = '';
-
-                request.onresult = (event) => {
-
-                    let finalTranscript = '';
-
-                    // Loop through
-                    for (let i = event.resultIndex; i < event.results.length; i++) {
-                        const transcript = event.results[i][0].transcript;
-                        if (event.results[i].isFinal) {
-                            //prompt += transcript + ' ';
-                            finalTranscript += transcript + ' ';
-                        }
-                        
-                    }
-
-                    if (finalTranscript) {
-                        prompt = finalTranscript;
-                        output.innerText = finalTranscript;
-                    }
-                };
-                request.onerror = (event) => {
-                    console.error("Speech recognition error", event.error);
-                };
-                stopButton.addEventListener("click", async function() {
-                    const response = await fetch("/prompt", {
-                        method: "POST",
-                        body: prompt
-                    });
-
-                    const data = await response.text();
-                    customVoice(data);
-                    
-                    document.querySelector('#chatbox').textContent = data;
-                });
-            }
         }
     } else {
         console.log("Welcome to chat mode");
