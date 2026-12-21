@@ -1,7 +1,7 @@
 let speechMode = false;
 const modeButton = document.querySelector('#modeButton');
 const container = document.querySelector('#mode');
-container.innerHTML = '<button id="startButton">Start Listening</button><button id="stopButton">Stop</button>';
+// container.innerHTML = '<button id="startButton">Start Listening</button><button id="stopButton">Stop</button>';
 document.addEventListener('DOMContentLoaded', interaction);
 modeButton.addEventListener('click', interaction);
 
@@ -9,7 +9,7 @@ function interaction() {
     speechMode = !speechMode;
     if (speechMode) {
         console.log("Welcome to speech mode");
-        container.innerHTML = '<button id="startButton">Start Listening</button><button id="stopButton">Stop</button>';
+        // container.innerHTML = '<button id="startButton">Start Listening</button><button id="stopButton">Stop</button>';
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
         if (!SpeechRecognition) {
@@ -92,7 +92,8 @@ function interaction() {
                         request.onerror = (event) => {
                             console.error("Speech recognition error", event.error);
                         };
-                        stopButton.addEventListener("click", async function() {
+                        request.addEventListener("audioend", async function() {
+                            console.log("Request sent")
                             const response = await fetch("/prompt", {
                                 method: "POST",
                                 body: prompt
